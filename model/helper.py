@@ -196,9 +196,19 @@ class Evaluation:
                 returns = data["stock"].returns.reshape(-1).to(c.DEVICE)
                 output  = self.model(data)
 
-                loss = self.criterion(output, labels)
-                pred = output.argmax(dim=1)
-                correct = (pred == labels).sum().item()
+                loss       = self.criterion(output, labels)
+                pred       = output.argmax(dim=1)
+                correct    = (pred == labels).sum().item()
+                accuracy   = correct / labels.size(0) if labels.size(0) > 0 else 0.0
+                
+                prec_pos   = torch.where(pred   == self.CLASS_POS, (pred == labels).float(), torch.tensor(float('nan'), device=c.DEVICE)).nanmean().item()
+                reca_pos   = torch.where(labels == self.CLASS_POS, (pred == labels).float(), torch.tensor(float('nan'), device=c.DEVICE)).nanmean().item()
+                f1_pos     = 2 * prec_pos * reca_pos / (prec_pos + reca_pos) if (prec_pos + reca_pos) > 0 else 0.0
+                
+                prec_neg   = torch.where(pred   == self.CLASS_NEG, (pred == labels).float(), torch.tensor(float('nan'), device=c.DEVICE)).nanmean().item()
+                reca_neg   = torch.where(labels == self.CLASS_NEG, (pred == labels).float(), torch.tensor(float('nan'), device=c.DEVICE)).nanmean().item()
+                f1_neg     = 2 * prec_neg * reca_neg / (prec_neg + reca_neg) if (prec_neg + reca_neg) > 0 else 0.0
+                
                 confusion += torch.bincount((labels * n_cls + pred).cpu(), minlength=n_cls * n_cls)
 
                 # スコア = P(pos) - P(neg) の順位で long / short
@@ -208,12 +218,15 @@ class Evaluation:
                 order = torch.argsort(score, descending=True)
                 r_long  = returns[order[:k]].mean().item()
                 r_short = returns[order[-k:]].mean().item()
+                r_all   = returns[order[:]].mean().item()
 
                 tID = idx + c._BASE
                 rows.append({
-                    'tID': tID, 'loss': float(loss.item()), 'correct': correct,
+                    'tID': tID, 'loss': float(loss.item()), 'correct': correct, 'accuracy': accuracy, 
+                    'precision_pos': prec_pos, 'recall_pos': reca_pos, 'f1_pos': f1_pos,
+                    'precision_neg': prec_neg, 'recall_neg': reca_neg, 'f1_neg': f1_neg,
                     'n': labels.size(0), 'r_long': r_long, 'r_short': r_short,
-                    'r_f': float(rf.get(tID, 0.0)),
+                    'r_f': float(rf.get(tID, 0.0)), 'r_all': r_all
                 })
 
         self.confusion = confusion.reshape(n_cls, n_cls)
@@ -233,18 +246,23 @@ class Evaluation:
         df = self.simulate() if self.daily is None else self.daily
         n_total = int(df['n'].sum())
         self.result = { # baseline-sharpe-ratio : 0.5175093301598428
-            'loss'          : float(df['loss'].mean()),
-            'accuracy'      : float(df['correct'].sum() / n_total) if n_total > 0 else 0.0,
-            'long_mean'     : float(df['r_long'].mean()),
-            'long_sharpe'   : self._sharpe(df['r_long'] - df['r_f']),
-            # short 単独: 売却代金を r_f で運用する自己資金ゼロのポジション -> 超過リターン = r_f - r_short
-            'short_mean'    : float((-df['r_short']).mean()),
-            'short_sharpe'  : self._sharpe(df['r_f'] - df['r_short']),
-            'ls_mean'       : float(df['r_long_short'].mean()),
-            'ls_sharpe'     : self._sharpe(df['r_long_short']),
-            'long_cum'      : float((1 + df['r_long']).prod() - 1), # type: ignore
-            'short_cum'     : float((1 - df['r_short']).prod() - 1), # type: ignore
-            'ls_cum'        : float((1 + df['r_long_short']).prod() - 1), # type: ignore
+            'loss'            : float(df['loss'].mean()),
+            'accuracy'        : float(df['correct'].sum() / n_total) if n_total > 0 else 0.0,
+            'long_mean'       : float(df['r_long'].mean()),
+            'long_sharpe'     : self._sharpe(df['r_long'] - df['r_f']),
+            'short_mean'      : float((-df['r_short']).mean()),
+            'short_sharpe'    : self._sharpe(df['r_f'] - df['r_short']),# short 単独: 売却代金を r_f で運用する自己資金ゼロのポジション -> 超過リターン = r_f - r_short
+            'ls_mean'         : float(df['r_long_short'].mean()),
+            'ls_sharpe'       : self._sharpe(df['r_long_short']),
+            'long_cum'        : float((1 + df['r_long']).prod() - 1), # type: ignore
+            'short_cum'       : float((1 - df['r_short']).prod() - 1), # type: ignore
+            'ls_cum'          : float((1 + df['r_long_short']).prod() - 1), # type: ignore
+            'all_long_cum'    : float((1 + df['r_all']).prod() - 1), # type: ignore
+            'all_long_sharpe' : self._sharpe(df['r_all'] - df['r_f']),
+            'all_long_mean'   : float(df['r_all'].mean()),
+            'all_short_cum'   : float((1 - df['r_all']).prod() - 1), # type: ignore
+            'all_short_sharpe': self._sharpe(df['r_f'] - df['r_all']),
+            'all_short_mean'  : float((-df['r_all']).mean())
         }
         report = self.classification_report()
         for avg in ('macro', 'weighted'):
