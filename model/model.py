@@ -42,6 +42,29 @@ class Classifier(nn.Module):
         return self.classifier(h)
 
 
+class simpleLinear(nn.Module):
+    def __init__(self, hidden_size: int):
+        super().__init__()
+        self.hidden_size = hidden_size
+        self.node_type_input_num = c.NODE_TYPE_INPUT_NUM
+        self.linear = nn.ModuleList([
+            nn.Linear(
+                in_dim,
+                self.hidden_size,
+            ) 
+            for in_dim in self.node_type_input_num.values()
+        ])
+
+    def forward(self, x, ntIDs_cpu):
+        emb = torch.zeros(len(x[0])+len(x[1])+len(x[2])+len(x[3]), self.hidden_size, device=DEVICE)
+        for ntID in c.HETERO_NODE_ID.values():
+            idx = ntIDs_cpu == ntID
+            x_nt = x[ntID].to(DEVICE)
+            x_now = x_nt[:, -1]
+            emb[idx] = self.linear[ntID](x_now)
+        return emb
+
+
 class myGRU(nn.Module):
     def __init__(self, hidden_size: int, bidirectional: bool = False):
         super().__init__()
@@ -88,12 +111,15 @@ class myGRU(nn.Module):
 
 class MarketHGTModel(nn.Module):
     def __init__(
-            self, in_hid:int, out_hid:int, num_head:int, num_layers:int, dropout:float, bidirectional: bool = False):
+            self, in_hid:int, out_hid:int, num_head:int, num_layers:int, dropout:float, bidirectional: bool = False, only_gru: bool = False, only_hgt: bool = False):
         super().__init__()
 
         self.gru = myGRU(out_hid, bidirectional)
+        self.linear = simpleLinear(out_hid)
         self.hgt_conv = conv.GNNModel(in_hid, out_hid, num_head, num_layers, dropout)
         self.classifier = Classifier(out_hid)
+        self.only_hgt = only_hgt
+        self.only_gru = only_gru
         # z-score 用の統計量 (学習データから set_scaler で設定). buffer なので state_dict に保存され, 評価時も同じ値が使われる.
         for nt, dim in c.NODE_TYPE_INPUT_NUM.items():
             self.register_buffer(f"x_mean_{nt}", torch.zeros(dim))
@@ -113,9 +139,14 @@ class MarketHGTModel(nn.Module):
             x[i] = (x[i].to(DEVICE) - getattr(self, f"x_mean_{nt}")) / getattr(self, f"x_std_{nt}")
 
         # Pass through GRU
-        h = self.gru(x, seq_len, ntIDs_cpu)  # Assuming node_type_i represents the node types for GRU
+        if self.only_hgt:
+            h = self.linear(x, ntIDs_cpu)  # Assuming node_type_i represents the node types for GRU
+        else:
+            h = self.gru(x, seq_len, ntIDs_cpu)  # Assuming node_type_i represents the node types for GRU
         # Pass through HGTConv
-        h = self.hgt_conv(h, edge_index, ntIDs, etIDs)
+        if not self.only_gru:
+            h = self.hgt_conv(h, edge_index, ntIDs, etIDs)
+        # h = self.hgt_conv(h, edge_index, ntIDs, etIDs)
 
         h = h[ntIDs==0][target==1]  # Select only the nodes that are targets for classification
         

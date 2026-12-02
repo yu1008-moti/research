@@ -55,7 +55,8 @@
             "console": "integratedTerminal",
             "args": [ 
                 "--eval",
-                "--model-id", "20261122_091148"
+                "--model-id", "20261127_024449",
+                "--ds-root", "NxLogRi_XSecLogRiMed"
             ]
         },
     ]
