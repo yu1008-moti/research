@@ -1,3 +1,42 @@
+from scripts.datap.db.constructor import *
+from scripts.datap.db.base.cvt import duckDBConverter
+from typing import List
+from __future__ import annotations
+
+import argparse
+import sys
+
+from scripts.datap.db.cons import doc_symbols, tbl_names, msg
+
+def build_prc_db(symbols: List[str], table_name:str):
+    constructer = prc_DBConstructor(symbols, table_name)
+    constructer.start_build()
+
+def build_drv_db(symbol:str, table_name:str):
+    constructer = drv_DBConstructor(symbol, table_name)
+    constructer.start_build()
+
+def build_inv_db(symbol:str, table_name:str):
+    constructer = inv_DBConstructor(symbol, table_name)
+    constructer.start_build()
+
+def build_idx_db(symbol:str, table_name:str):
+    constructer = idx_DBConstructor(symbol, table_name)
+    constructer.start_build()
+
+def build_mbd_db(symbol:str, table_name:str):
+    constructer = mbd_DBConstructor(symbol, table_name)
+    constructer.start_build()
+
+def build_fin_db(symbol:str, table_name:str):
+    constructer = fin_DBConstructor(symbol, table_name)
+    constructer.start_build()
+
+def sqlite2duckdb(symbol: str, table_name: str):
+    converter = duckDBConverter(symbol, table_name)
+    converter.start_convert()
+
+
 """CSV/APIデータからSQLiteデータベースを構築し、DuckDBへ変換するCLIスクリプト。
 
 実行例:
@@ -7,14 +46,6 @@
     uv run build_db_main.py build fin --detail
     uv run build_db_main.py build mkt --breakdown
 """
-
-from __future__ import annotations
-
-import argparse
-import sys
-
-from scripts.build_db import *
-from scripts.datap.db.cons import doc_symbols, tbl_names, msg
 
 DB_TYPES = ["prc", "drv", "inv", "idx", "fin", "mkt"]
 
