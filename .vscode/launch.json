@@ -49,14 +49,12 @@
             "name": "test eval",
             "type": "debugpy",
             "request": "launch",
-            "module": "model.train",
+            "module": "model.eval",
             "cwd": "${workspaceFolder}",
             "justMyCode": false,
             "console": "integratedTerminal",
             "args": [ 
-                "--eval",
-                "--model-id", "20261127_024449",
-                "--ds-root", "NxLogRi_XSecLogRiMed"
+                "--model-id", "20261127_024449"
             ]
         },
     ]

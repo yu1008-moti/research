@@ -84,16 +84,20 @@ class Evaluation:
     
     def get_ret_indicators(self, returns: torch.Tensor, all_r_f: pd.DataFrame, order: torch.Tensor, tID: int) -> dict[str, float]:
         r_long  = returns[order[:self.k]].mean().item()
-        r_short = returns[order[-self.k:]].mean().item()
-        r_long_short = (returns[order[:self.k//2]].mean().item()) - (returns[order[-self.k//2:]].mean().item())
-        r_all   = returns[order[:]].mean().item()
+        r_short = - returns[order[-self.k:]].mean().item()
+        r_long_short = (returns[order[:self.k//2]].mean().item()) + ( - returns[order[-self.k//2:]].mean().item())
+        
+        r_long_topix = returns[order[:]].mean().item()
+        r_short_topix = - returns[order[:]].mean().item()
         r_f = float(all_r_f.set_index('tID')['r_f'].get(tID, 0.0))
+        
         l_stocks = order[:self.k].cpu().numpy().tolist()
         s_stocks = order[-self.k:].cpu().numpy().tolist()
         ls_stocks = order[:self.k//2].cpu().numpy().tolist() + order[-self.k//2:].cpu().numpy().tolist()
         return {
             'l_stocks': l_stocks, 's_stocks': s_stocks, 'ls_stocks': ls_stocks,
-            'r_long': r_long, 'r_short': r_short, 'r_long_short': r_long_short, 'r_all': r_all, 'r_f': r_f
+            'r_long': r_long, 'r_short': r_short, 'r_long_short': r_long_short, 
+            'r_long_topix': r_long_topix, 'r_short_topix': r_short_topix, 'r_f': r_f
         }
 
 
@@ -112,7 +116,7 @@ class Evaluation:
                 if data["stock"].labels.size(0) == 0:  # 予測対象 0 件の日は loss が NaN になるためスキップ
                     continue
                 
-                labels  =torch.argmax(data["stock"].labels.long(), dim=1).to(c.DEVICE)
+                labels  = torch.argmax(data["stock"].labels.long(), dim=1).to(c.DEVICE)
                 returns = data["stock"].returns.reshape(-1).to(c.DEVICE)
                 output  = self.model(data)
 
@@ -140,7 +144,8 @@ class Evaluation:
                     'r_long'        : ind_ret['r_long'],
                     'r_short'       : ind_ret['r_short'],
                     'r_long_short'  : ind_ret['r_long_short'],
-                    'r_all'         : ind_ret['r_all'],
+                    'r_long_topix'  : ind_ret['r_long_topix'],
+                    'r_short_topix' : ind_ret['r_short_topix'],
                     'r_f'           : ind_ret['r_f']
                 })
                 
@@ -163,22 +168,28 @@ class Evaluation:
         n_total = int(df['n'].sum())
         self.result = { # baseline-sharpe-ratio : 0.5175093301598428
             'n_total'           : n_total,
-            'loss'              : float((df['loss'] * df['n']).sum() / n_total),
-            'accuracy'          : float((df['accuracy'] * df['n']).sum() / n_total),
+            'loss'              : float((df['loss']          * df['n']).sum() / n_total),
+            'accuracy'          : float((df['accuracy']      * df['n']).sum() / n_total),
+            
             'precision_pos'     : float((df['precision_pos'] * df['n']).sum() / n_total),
-            'recall_pos'        : float((df['recall_pos'] * df['n']).sum() / n_total),
-            'f1_pos'            : float((df['f1_pos'] * df['n']).sum() / n_total),
+            'recall_pos'        : float((df['recall_pos']    * df['n']).sum() / n_total),
+            'f1_pos'            : float((df['f1_pos']        * df['n']).sum() / n_total),
+            
             'precision_neg'     : float((df['precision_neg'] * df['n']).sum() / n_total),
-            'recall_neg'        : float((df['recall_neg'] * df['n']).sum() / n_total),
-            'f1_neg'            : float((df['f1_neg'] * df['n']).sum() / n_total),
-            'r_long'            : float(df['r_long'].mean()),
-            'r_short'           : float(df['r_short'].mean()),
-            'r_long_short'      : float(df['r_long_short'].mean()),
-            'r_all'             : float(df['r_all'].mean()),
-            'sharpe_long'       : self._sharpe(df['r_long'] - df['r_f']),
-            'sharpe_short'      : self._sharpe(df['r_short'] - df['r_f']),
-            'sharpe_long_short' : self._sharpe(df['r_long_short'] - df['r_f']),
-            'sharpe_all'        : self._sharpe(df['r_all'] - df['r_f']),
+            'recall_neg'        : float((df['recall_neg']    * df['n']).sum() / n_total),
+            'f1_neg'            : float((df['f1_neg']        * df['n']).sum() / n_total),
+            
+            'r_long'            : float((1 +       df['r_long']).cumprod().iloc[-1].item() - 1),
+            'r_short'           : float((1 +      df['r_short']).cumprod().iloc[-1].item() - 1),
+            'r_long_short'      : float((1 + df['r_long_short']).cumprod().iloc[-1].item() - 1),
+            'r_long_topix'      : float((1 + df['r_long_topix']).cumprod().iloc[-1].item() - 1),
+            'r_short_topix'     : float((1 + df['r_short_topix']).cumprod().iloc[-1].item() - 1),
+            
+            'sharpe_long'       : self._sharpe(df['r_long']        - df['r_f']),
+            'sharpe_short'      : self._sharpe(df['r_short']       - df['r_f']),
+            'sharpe_long_short' : self._sharpe(df['r_long_short']  - df['r_f']),
+            'sharpe_long_topix' : self._sharpe(df['r_long_topix']  - df['r_f']),
+            'sharpe_short_topix': self._sharpe(df['r_short_topix'] - df['r_f']),
         }
         report = self.classification_report()
         for avg in ('macro', 'weighted'):

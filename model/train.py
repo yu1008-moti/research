@@ -15,7 +15,7 @@ from datetime import datetime as dt
 from model.model import MarketHGTModel
 import scripts.datap.graph.const as c
 from scripts.datap.graph.dataset import MarketDataset
-from model.helper import EarlyStopping, RealTimePlot, SampledMarketDataLoader, Evaluation, get_model_dir
+from model.helper import EarlyStopping, RealTimePlot, SampledMarketDataLoader, get_model_dir
 
 def train(
         model:MarketHGTModel, optimizer:RAdamScheduleFree, smdl:SampledMarketDataLoader,
