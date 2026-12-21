@@ -10,18 +10,20 @@ import argparse
 # （タイトルだけ大きく、目盛はデフォルト 10pt のまま…という不揃いを防ぐ）
 TITLE_FONTSIZE = 22     # fig.suptitle
 SUBTITLE_FONTSIZE = 18  # 各パネルのタイトル
-LABEL_FONTSIZE = 18     # 軸ラベル
-TICK_FONTSIZE = 15      # 目盛ラベル（HGT+GRU / 0.2 など）
+LABEL_FONTSIZE = 22     # 軸ラベル（Time ID / Metric Value / 全体の Model など）
+XTICK_FONTSIZE = 20     # 各パネルの x 軸目盛ラベル（HGT+GRU / 3600 など）
+YTICK_FONTSIZE = 18     # 各パネルの y 軸目盛ラベル（0.2 など）
 OTHER_FONTSIZE = 13     # 凡例など
-SIG_FONTSIZE = 22       # 有意差記号（*）: アスタリスクはグリフが小さいので他より大きめ
+SIG_FONTSIZE = 26      # 有意差記号（*）: アスタリスクはグリフが小さいので他より大きめ
 LW = 1.5                # 有意差ブラケットの線幅
 
 plt.rcParams.update({
     'font.size': OTHER_FONTSIZE,
     'axes.titlesize': SUBTITLE_FONTSIZE,
     'axes.labelsize': LABEL_FONTSIZE,
-    'xtick.labelsize': TICK_FONTSIZE,
-    'ytick.labelsize': TICK_FONTSIZE,
+    'xtick.labelsize': XTICK_FONTSIZE,
+    'ytick.labelsize': YTICK_FONTSIZE,
+    'xtick.major.pad': 8,  # 左下の角で y 目盛 "0.0" と x 目盛 "3600" が重ならないよう x 目盛を少し下げる
     'legend.fontsize': OTHER_FONTSIZE,
     'legend.title_fontsize': OTHER_FONTSIZE,
     'figure.titlesize': TITLE_FONTSIZE,
@@ -61,12 +63,13 @@ def add_sig_bracket(
     inset = 0.06
     ax.plot([x1+inset, x1+inset, x2-inset, x2-inset], [y, y + h, y + h, y], lw=lw, c="k")
     # 中央上部にテキストを配置
+    # va="bottom" だと文字の下側の余白（ディセンダ分）で「*」が浮いて見えるので、ベースライン基準で線に近づける
     ax.text(
         (x1 + x2) / 2,
         y + h,
         text,
         ha="center",
-        va="bottom",
+        va="baseline",
         fontsize=fontsize,
         color="k",
     )
@@ -217,7 +220,9 @@ def get_wilcoxon_images(mosaic, model_color, metrics, return_summary):
         # 有意差ブラケット（同じ指標内のモデル間のみ描く）
         if name == 'Accuracy': h = 0.012  # ブラケットの縦線の高さ
         else : h = 0.012  # ブラケットの縦線の高さ
-        y0 = 0.95  # 最下段ブラケットの底辺（箱ひげの上端 ~0.9 と重ならない高さ）
+        # 最下段ブラケットの底辺: 全パネルで高さを揃える。
+        # 全データの最大値（外れ値含む; 現状は Recall (POS) の HGT）のすぐ上 = どのパネルでも箱ひげと重ならない高さ
+        y0 = matrix.max().max() + 0.05
         dy = 0.08 if name == 'Accuracy' else 0.15  # 段の間隔（半分の高さのパネルは記号が相対的に大きいので広め）
         # 短いブラケットから順に、横方向に重ならない一番低い段へ置く
         # （隣同士の比較は同じ段に並び、両端の比較はその上の段に来る）
