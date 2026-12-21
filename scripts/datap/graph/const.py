@@ -161,30 +161,13 @@ EVAL_RANGE_TID  = (3834, 4321) # (2024-01-04, 2025-12-30)
 
 _BASE = 1634
 
-# First Try -> Occur to over-training
-# _TID_SPLIT = [
-#     (1634 - _BASE, 1877 - _BASE), # 2015-01-05, 2015-12-30
-#     (1878 - _BASE, 2122 - _BASE), # 2016-01-04, 2016-12-30
-#     (2123 - _BASE, 2369 - _BASE), # 2017-01-04, 2017-12-29
-#     (2370 - _BASE, 2614 - _BASE), # 2018-01-04, 2018-12-28
-#     (2615 - _BASE, 2855 - _BASE), # 2019-01-04, 2019-12-30
-#     (2856 - _BASE, 3098 - _BASE), # 2020-01-06, 2020-12-30
-#     (3099 - _BASE, 3343 - _BASE), # 2021-01-04, 2021-12-30
-#     (3344 - _BASE, 3587 - _BASE), # 2022-01-04, 2022-12-30
-# ]
 
 # Note: more lager than first try
-_TID_SPLIT = [
-    (1634 - _BASE, 3587 - _BASE), # 2015-01-05, 2022-12-30
-]
+_TID_SPLIT = (1634 - _BASE, 3587 - _BASE) # 2015-01-05, 2022-12-30
 
-TRAIN_SPLIT = [
-    (int(_TID_SPLIT[id][0]), int(_TID_SPLIT[id][1]*0.8)) for id in range(len(_TID_SPLIT))
-]
+TRAIN_SPLIT = (_TID_SPLIT[0]         , int(_TID_SPLIT[1]*0.8))
 
-VALID_SPLIT = [
-    (int(_TID_SPLIT[id][1]*0.8), _TID_SPLIT[id][1]) for id in range(len(_TID_SPLIT))
-]
+VALID_SPLIT = (int(_TID_SPLIT[1]*0.8), _TID_SPLIT[1])
 
 EVAL_SPLIT:Tuple[int, int] = (3588 - _BASE, 4078 - _BASE) # 2023-01-04, 2024-12-30
 

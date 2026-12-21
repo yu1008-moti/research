@@ -35,4 +35,5 @@ model/*/models/*.png
 # model outputs
 save_models/
 
+# ignore docx files
 **/*.docx
