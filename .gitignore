@@ -34,3 +34,5 @@ model/*/models/*.png
 
 # model outputs
 save_models/
+
+**/*.docx
