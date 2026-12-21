@@ -6,8 +6,26 @@ import duckdb as db
 import argparse
 
 
-SUBTITLE_FONTSIZE = 20
-TITLE_FONTSIZE = 26
+# 文字サイズは「タイトル > サブタイトル > 軸ラベル > 目盛・凡例」の段差を小さめに揃える
+# （タイトルだけ大きく、目盛はデフォルト 10pt のまま…という不揃いを防ぐ）
+TITLE_FONTSIZE = 22     # fig.suptitle
+SUBTITLE_FONTSIZE = 18  # 各パネルのタイトル
+LABEL_FONTSIZE = 15     # 軸ラベル
+OTHER_FONTSIZE = 13     # 目盛・凡例・有意差記号
+SIG_FONTSIZE = 22       # 有意差記号（*）: アスタリスクはグリフが小さいので他より大きめ
+LW = 1.5                # 有意差ブラケットの線幅
+
+plt.rcParams.update({
+    'font.size': OTHER_FONTSIZE,
+    'axes.titlesize': SUBTITLE_FONTSIZE,
+    'axes.labelsize': LABEL_FONTSIZE,
+    'xtick.labelsize': OTHER_FONTSIZE,
+    'ytick.labelsize': OTHER_FONTSIZE,
+    'legend.fontsize': OTHER_FONTSIZE,
+    'legend.title_fontsize': OTHER_FONTSIZE,
+    'figure.titlesize': TITLE_FONTSIZE,
+    'figure.labelsize': LABEL_FONTSIZE,  # fig.supxlabel
+})
 
 
 MODEL_COLOR = {'HGT+GRU': '#0072B2', 'HGT': '#009E73', 'GRU': '#E69F00'}
@@ -29,7 +47,7 @@ RETURN_SUMMARY_DIR = 'csv'
 
 
 def add_sig_bracket(
-    ax, x1, x2, y, h, text="*", text_offset=0.02, lw=1.2, fontsize=12
+    ax, x1, x2, y, h, text="*", text_offset=0.02, lw=LW, fontsize=SIG_FONTSIZE
 ):
     """
     ax: Matplotlib Axes
@@ -38,8 +56,9 @@ def add_sig_bracket(
     h: ブラケットの縦線の高さ
     text: 表示する文字列（"*", "**", "n.s.", "p < 0.01" など）
     """
-    # コ字型のブラケットを描画
-    ax.plot([x1+h, x1+h, x2-h, x2-h], [y, y + h, y + h, y], lw=lw, c="k")
+    # コ字型のブラケットを描画（同じ段で隣り合うブラケットがくっつかないよう、両端を少し内側に寄せる）
+    inset = 0.06
+    ax.plot([x1+inset, x1+inset, x2-inset, x2-inset], [y, y + h, y + h, y], lw=lw, c="k")
     # 中央上部にテキストを配置
     ax.text(
         (x1 + x2) / 2,
@@ -80,14 +99,14 @@ def get_culmative_return(x, prod_y, k):
     # 色 = モデル（全パネル共通）、凡例に最終値を併記
     xs = x['tID'].to_numpy()
 
-    fig, axes = plt.subplots(1, 3, figsize=(16, 5), sharey=True, constrained_layout=True)
+    fig, axes = plt.subplots(1, 3, figsize=(16, 6), sharey=True, constrained_layout=True)
     for ax, s in zip(axes, STRATEGY_TITLE):
         ax.axhline(1.0, color='#999999', lw=0.8, zorder=0)  # 元本ライン
-        ax.plot(xs, prod_y['TOPIX'], color='#333333', lw=1.4,
+        ax.plot(xs, prod_y['TOPIX'], color='#333333', lw=1.6,
                 label=f"TOPIX  ({prod_y['TOPIX'].iloc[-1]:.4f})", zorder=2)
         for m, c in MODEL_COLOR.items():
             col = f'{m}({s})'
-            ax.plot(xs, prod_y[col], color=c, lw=1.4,
+            ax.plot(xs, prod_y[col], color=c, lw=1.6,
                     label=f'{m}  ({prod_y[col].iloc[-1]:.4f})', zorder=3)
         ax.set_title(STRATEGY_TITLE[s], fontsize=SUBTITLE_FONTSIZE)
         ax.set_xlabel('Time ID')
@@ -95,8 +114,9 @@ def get_culmative_return(x, prod_y, k):
         ax.grid()
         for sp in ('top', 'right'):
             ax.spines[sp].set_visible(False)
-        ax.legend(loc='upper left', frameon=False, fontsize=15,
-                title='final value', title_fontsize=13, alignment='left')
+        # 凡例はグラフの下に出して線と重ならないようにする
+        ax.legend(loc='upper center', bbox_to_anchor=(0.5, -0.18), ncol=2, frameon=False,
+                  title='final value', alignment='center', columnspacing=1.2, handlelength=1.5)
     axes[0].set_ylabel('Cumulative Return')
     fig.suptitle(f'Cumulative Product of Returns by Strategy (k={k})', fontsize=TITLE_FONTSIZE)
     plt.savefig(f'{IMAGES_DIR}/cum_return_by_strategy.png', dpi=300, bbox_inches='tight')
@@ -130,7 +150,7 @@ def get_metrics_by_classification_indicator(mosaic, model_color, metrics, return
             ax.spines[sp].set_visible(False)
         # パネルが細いので凡例は 1 列（3 列だと幅がはみ出して constrained_layout が崩れる）
         if key == 'ACC':
-            ax.legend(loc='lower left', frameon=False, fontsize=16, ncol=1)
+            ax.legend(loc='lower left', frameon=False, ncol=1)
     for key in mosaic[-1]:  # 最下段のパネルにだけ x ラベル
         axd[key].set_xlabel('Time ID')
     axd['ACC'].set_ylabel('Metric Value')
@@ -183,7 +203,8 @@ def get_wilcoxon_images(mosaic, model_color, metrics, return_summary):
             flier.set(marker='o', markersize=4, markerfacecolor=c, markeredgecolor=c, alpha=0.6)
 
         ax.set_title(name, fontsize=SUBTITLE_FONTSIZE)
-        ax.set_ylim(0.0, 1.15)
+        ax.set_ylim(0.0, 1.32)  # 上部はブラケット用の余白（2 段ぶん）
+        ax.set_yticks([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])  # 余白部分に目盛を出さない
         ax.set_xticks(range(1, len(model_color) + 1), list(model_color))
         ax.grid(axis='y')
         ax.set_axisbelow(True)
@@ -193,12 +214,21 @@ def get_wilcoxon_images(mosaic, model_color, metrics, return_summary):
         # 有意差ブラケット（同じ指標内のモデル間のみ描く）
         if name == 'Accuracy': h = 0.012  # ブラケットの縦線の高さ
         else : h = 0.012  # ブラケットの縦線の高さ
-        y = 0.91  # ブラケットの底辺
-        for i, j, sig_symbol in bracket_tuple:
-            if i in cols and j in cols:
-                add_sig_bracket(ax, cols.index(i) + 1, cols.index(j) + 1, y, h, text=sig_symbol)
-                if name == 'Accuracy': y += 0.05
-                else: y += 0.09
+        y0 = 0.95  # 最下段ブラケットの底辺（箱ひげの上端 ~0.9 と重ならない高さ）
+        dy = 0.08 if name == 'Accuracy' else 0.15  # 段の間隔（半分の高さのパネルは記号が相対的に大きいので広め）
+        # 短いブラケットから順に、横方向に重ならない一番低い段へ置く
+        # （隣同士の比較は同じ段に並び、両端の比較はその上の段に来る）
+        pairs = sorted(
+            [(cols.index(i) + 1, cols.index(j) + 1, s) for i, j, s in bracket_tuple if i in cols and j in cols],
+            key=lambda p: p[1] - p[0],
+        )
+        levels = []  # 各段に置いたブラケットの (x1, x2)
+        for x1, x2, sig_symbol in pairs:
+            lv = next((n for n, used in enumerate(levels) if all(x2 <= a or x1 >= b for a, b in used)), len(levels))
+            if lv == len(levels):
+                levels.append([])
+            levels[lv].append((x1, x2))
+            add_sig_bracket(ax, x1, x2, y0 + lv * dy, h, text=sig_symbol)
 
     axd['ACC'].set_ylabel('Metric Value')
     fig.supxlabel('Model')
