@@ -10,8 +10,9 @@ import argparse
 # （タイトルだけ大きく、目盛はデフォルト 10pt のまま…という不揃いを防ぐ）
 TITLE_FONTSIZE = 22     # fig.suptitle
 SUBTITLE_FONTSIZE = 18  # 各パネルのタイトル
-LABEL_FONTSIZE = 15     # 軸ラベル
-OTHER_FONTSIZE = 13     # 目盛・凡例・有意差記号
+LABEL_FONTSIZE = 18     # 軸ラベル
+TICK_FONTSIZE = 15      # 目盛ラベル（HGT+GRU / 0.2 など）
+OTHER_FONTSIZE = 13     # 凡例など
 SIG_FONTSIZE = 22       # 有意差記号（*）: アスタリスクはグリフが小さいので他より大きめ
 LW = 1.5                # 有意差ブラケットの線幅
 
@@ -19,8 +20,8 @@ plt.rcParams.update({
     'font.size': OTHER_FONTSIZE,
     'axes.titlesize': SUBTITLE_FONTSIZE,
     'axes.labelsize': LABEL_FONTSIZE,
-    'xtick.labelsize': OTHER_FONTSIZE,
-    'ytick.labelsize': OTHER_FONTSIZE,
+    'xtick.labelsize': TICK_FONTSIZE,
+    'ytick.labelsize': TICK_FONTSIZE,
     'legend.fontsize': OTHER_FONTSIZE,
     'legend.title_fontsize': OTHER_FONTSIZE,
     'figure.titlesize': TITLE_FONTSIZE,
@@ -194,13 +195,15 @@ def get_wilcoxon_images(mosaic, model_color, metrics, return_summary):
         ax = axd[key]
         cols = [k + n * n_metrics for n in range(len(model_color))]
         bp = ax.boxplot(
-            matrix.iloc[:, cols], patch_artist=True, widths=0.55,
-            medianprops=dict(color='#333333', lw=1.6)
+            matrix.iloc[:, cols], patch_artist=True, widths=0.75,  # 箱を太くして目立たせる（箱同士の間隔は狭くなる）
+            boxprops=dict(lw=2.0),
+            whiskerprops=dict(lw=2.0),
+            capprops=dict(lw=2.0),
+            medianprops=dict(color='#222222', lw=2.4),
         )
         for patch, flier, c in zip(bp['boxes'], bp['fliers'], model_color.values()):
             patch.set_facecolor(c)
-            patch.set_linewidth(1.4)
-            flier.set(marker='o', markersize=4, markerfacecolor=c, markeredgecolor=c, alpha=0.6)
+            flier.set(marker='o', markersize=5, markerfacecolor=c, markeredgecolor=c, alpha=0.6)
 
         ax.set_title(name, fontsize=SUBTITLE_FONTSIZE)
         ax.set_ylim(0.0, 1.32)  # 上部はブラケット用の余白（2 段ぶん）
