@@ -1,5 +1,6 @@
 # Ignore all log files
 **/*.log
+!eval.log
 
 # Ignore all database files
 **/*.duckdb

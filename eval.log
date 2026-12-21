@@ -1,0 +1,127 @@
+togenuts@desktop_OMEN UCRT64 /d/research/r8_Nov4v (train)
+$ bash eval.sh
+device: cuda
+db_ver: r8_Nov4v
+Processed data found in NxLogRi_XSecLogRiMed\processed. Skipping processing.
+[Evaluation] tID idx 1954-2444 (491 days), top_k=20
+  n_total        : 847071.0000
+  loss           : 0.6929
+  accuracy       : 0.5086
+  precision_pos  : 0.5065
+  recall_pos     : 0.6082
+  f1_pos         : 0.5517
+  precision_neg  : 0.5119
+  recall_neg     : 0.4094
+  f1_neg         : 0.4529
+  r_long         : 0.7706
+  r_short        : 0.1958
+  r_long_short   : 1.2658
+  r_long_topix   : 0.3726
+  r_short_topix  : -0.3132
+  sharpe_long    : 1.9491
+  sharpe_short   : 0.4573
+  sharpe_long_short: 2.1363
+  sharpe_long_topix: 0.9816
+  sharpe_short_topix: -1.0667
+  macro_precision: 0.5091
+  macro_recall   : 0.5087
+  macro_f1       : 0.5037
+  weighted_precision: 0.5091
+  weighted_recall: 0.5086
+  weighted_f1    : 0.5037
+[Classification Report]
+                precision     recall   f1-score    support
+           neg     0.5118     0.4093     0.4549     424310
+           pos     0.5064     0.6081     0.5526     422761
+
+     macro avg     0.5091     0.5087     0.5037     847071
+  weighted avg     0.5091     0.5086     0.5037     847071
+[Confusion Matrix] rows=true, cols=pred
+               neg       pos
+     neg    173688    250622
+     pos    165667    257094
+Saved confusion matrix: eval_data\20261127_024449\confusion_matrix.png
+Saved daily results: eval_data\20261127_024449\eval_daily.parquet
+device: cuda
+db_ver: r8_Nov4v
+Processed data found in NxLogRi_XSecLogRiMed\processed. Skipping processing.
+[Evaluation] tID idx 1954-2444 (491 days), top_k=20
+  n_total        : 847071.0000
+  loss           : 0.6932
+  accuracy       : 0.4996
+  precision_pos  : 0.4982
+  recall_pos     : 0.4695
+  f1_pos         : 0.4816
+  precision_neg  : 0.5005
+  recall_neg     : 0.5294
+  f1_neg         : 0.5130
+  r_long         : 0.1758
+  r_short        : -0.4130
+  r_long_short   : -0.2461
+  r_long_topix   : 0.3726
+  r_short_topix  : -0.3132
+  sharpe_long    : 0.5885
+  sharpe_short   : -1.1947
+  sharpe_long_short: -0.6366
+  sharpe_long_topix: 0.9816
+  sharpe_short_topix: -1.0667
+  macro_precision: 0.4995
+  macro_recall   : 0.4995
+  macro_f1       : 0.4991
+  weighted_precision: 0.4995
+  weighted_recall: 0.4996
+  weighted_f1    : 0.4991
+[Classification Report]
+                precision     recall   f1-score    support
+           neg     0.5004     0.5295     0.5145     424310
+           pos     0.4985     0.4695     0.4836     422761
+
+     macro avg     0.4995     0.4995     0.4991     847071
+  weighted avg     0.4995     0.4996     0.4991     847071
+[Confusion Matrix] rows=true, cols=pred
+               neg       pos
+     neg    224657    199653
+     pos    224263    198498
+Saved confusion matrix: eval_data\20261128_001009\confusion_matrix.png
+Saved daily results: eval_data\20261128_001009\eval_daily.parquet
+device: cuda
+db_ver: r8_Nov4v
+Processed data found in NxLogRi_XSecLogRiMed\processed. Skipping processing.
+[Evaluation] tID idx 1954-2444 (491 days), top_k=20
+  n_total        : 847071.0000
+  loss           : 0.6931
+  accuracy       : 0.5061
+  precision_pos  : 0.5035
+  recall_pos     : 0.7564
+  f1_pos         : 0.6038
+  precision_neg  : 0.5142
+  recall_neg     : 0.2567
+  f1_neg         : 0.3390
+  r_long         : 0.7148
+  r_short        : 0.2366
+  r_long_short   : 2.2251
+  r_long_topix   : 0.3726
+  r_short_topix  : -0.3132
+  sharpe_long    : 1.5873
+  sharpe_short   : 0.5748
+  sharpe_long_short: 2.9563
+  sharpe_long_topix: 0.9816
+  sharpe_short_topix: -1.0667
+  macro_precision: 0.5087
+  macro_recall   : 0.5065
+  macro_f1       : 0.4734
+  weighted_precision: 0.5087
+  weighted_recall: 0.5061
+  weighted_f1    : 0.4732
+[Classification Report]
+                precision     recall   f1-score    support
+           neg     0.5140     0.2567     0.3424     424310
+           pos     0.5034     0.7564     0.6045     422761
+
+     macro avg     0.5087     0.5065     0.4734     847071
+  weighted avg     0.5087     0.5061     0.4732     847071
+[Confusion Matrix] rows=true, cols=pred
+               neg       pos
+     neg    108919    315391
+     pos    103002    319759
+Saved confusion matrix: eval_data\20261128_115026\confusion_matrix.png
