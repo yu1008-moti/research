@@ -6,7 +6,7 @@ from model.model import MarketHGTModel
 from torch.nn import CrossEntropyLoss
 import argparse
 from model.helper_eval.totalling import Evaluation
-    
+
 
 def main(args: argparse.Namespace):
         
@@ -48,7 +48,7 @@ def main(args: argparse.Namespace):
         raise RuntimeError(f"state_dict mismatch. missing={bad_missing}, unexpected={res.unexpected_keys}")
     
     criterion = CrossEntropyLoss()
-    evaluation = Evaluation(model, dataset, criterion=criterion, eval_split=eval_split, save_eval_dir=save_eval_dir, top_k=args.top_k)
+    evaluation = Evaluation(model, dataset, criterion=criterion, eval_split=eval_split, save_eval_dir=save_eval_dir, top_k=args.k)
     evaluation.evaluate()
     print(f"Saved daily results: {evaluation.save()}")
 
@@ -56,7 +56,7 @@ def main(args: argparse.Namespace):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Evaluate the MarketHGTModel.")
     parser.add_argument('--model-id', type=str, required=True, help="Path to the dataset root directory.")
-    parser.add_argument('--top-k'     , type=int  , default=20    , help="Number of stocks for long/short portfolio in evaluation.")
+    parser.add_argument('--k'       , type=int  , default=20    , help="Number of stocks for long/short portfolio in evaluation.")
     parser.add_argument('--only-gru', action='store_true', help="Use only GRU without HGTConv.")
     parser.add_argument('--only-hgt', action='store_true', help="Use only HGTConv without GRU.")
     args = parser.parse_args()

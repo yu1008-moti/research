@@ -57,5 +57,20 @@
                 "--model-id", "20261127_024449"
             ]
         },
+        {
+            "name": "test outputIndicator",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "model.helper_eval.outputIndicator",
+            "cwd": "${workspaceFolder}",
+            "justMyCode": false,
+            "console": "integratedTerminal",
+            "args": [ 
+                "--gru-hgt-id", "20261127_024449", 
+                "--hgt-id"    , "20261128_115026", 
+                "--gru-id"    , "20261128_001009", 
+                "--return-summary-path", "./csv/return_summary_debug.csv"
+            ]
+        }
     ]
 }

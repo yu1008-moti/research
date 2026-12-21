@@ -1,7 +1,9 @@
 import pandas as pd
 import matplotlib.pyplot as plt
 from scipy import stats
-import os
+from string import Template
+import duckdb as db
+import argparse
 
 
 MODEL_COLOR = {'HGT+GRU': '#0072B2', 'HGT': '#009E73', 'GRU': '#E69F00'}
@@ -61,15 +63,15 @@ def get_product_return(return_summary: pd.DataFrame):
     
     prod_y = y.loc[:, LABEL_LIST].copy()
     # prod_y.loc[:, ['TOPIX', 'HGT+GRU(L)', 'HGT+GRU(LS)', 'HGT(L)', 'HGT(LS)', 'GRU(L)', 'GRU(LS)']] = prod_y.loc[:, ['TOPIX', 'HGT+GRU(L)', 'HGT+GRU(LS)', 'HGT(L)', 'HGT(LS)', 'GRU(L)', 'GRU(LS)']].cumprod()
-    prod_y.loc[ :, LABEL_LIST[0]   ] =        prod_y.loc[ :, LABEL_LIST[0]   ].cumprod()
-    prod_y.loc[ :, LABEL_LIST[1::3]] =        prod_y.loc[ :, LABEL_LIST[1::3]].cumprod()
-    prod_y.loc[1:, LABEL_LIST[2::3]] = (-1 * (prod_y.loc[1:, LABEL_LIST[2::3]] -1 ) + 1).cumprod()
-    prod_y.loc[ :, LABEL_LIST[3::3]] =        prod_y.loc[ :, LABEL_LIST[3::3]].cumprod()
+    prod_y.loc[ :, LABEL_LIST[0]   ] = prod_y.loc[ :, LABEL_LIST[0]   ].cumprod()
+    prod_y.loc[ :, LABEL_LIST[1::3]] = prod_y.loc[ :, LABEL_LIST[1::3]].cumprod()
+    prod_y.loc[ :, LABEL_LIST[2::3]] = prod_y.loc[ :, LABEL_LIST[2::3]].cumprod()
+    prod_y.loc[ :, LABEL_LIST[3::3]] = prod_y.loc[ :, LABEL_LIST[3::3]].cumprod()
     
     return x, prod_y
 
 
-def get_culmative_return(x, prod_y):
+def get_culmative_return(x, prod_y, k):
     # 戦略(L / S / LS)ごとにパネルを分け、各パネルで TOPIX と 3 モデルを比較する
     # 色 = モデル（全パネル共通）、凡例に最終値を併記
     xs = x['tID'].to_numpy()
@@ -92,7 +94,7 @@ def get_culmative_return(x, prod_y):
         ax.legend(loc='upper left', frameon=False, fontsize=9,
                 title='final value', title_fontsize=8, alignment='left')
     axes[0].set_ylabel('Cumulative Return')
-    fig.suptitle('Cumulative Product of Returns by Strategy', fontsize=13)
+    fig.suptitle(f'Cumulative Product of Returns by Strategy (k={k})', fontsize=13)
     plt.savefig(f'{IMAGES_DIR}/cum_return_by_strategy.png', dpi=300, bbox_inches='tight')
     plt.close()
 
@@ -116,7 +118,7 @@ def get_metrics_by_classification_indicator(mosaic, model_color, metrics, return
         vals = ind[[f'{m}_{key}' for m in model_color]].stack()
         lo, hi = vals.quantile(0.01), vals.quantile(0.99)
         pad = (hi - lo) * 0.08
-        ax.set_ylim(lo - pad * 4, hi + pad)  # 下側は凡例のぶん広めに
+        ax.set_ylim(0, 1)  # 下側は凡例のぶん広めに
         ax.axhline(0.5, color='#999999', lw=0.8, ls='--', zorder=0)  # 0.5 参照線
         ax.set_title(name, fontsize=12)
         ax.grid(color='#e5e5e5', lw=0.6)
@@ -198,15 +200,46 @@ def get_wilcoxon_images(mosaic, model_color, metrics, return_summary):
     fig.suptitle('Wilcoxon signed-rank test for classification metrics', fontsize=13)
     plt.savefig(f'{IMAGES_DIR}/metrics_boxplot.png', dpi=300, bbox_inches='tight')
     plt.close()
+    
+
+def set_return_summary(gru_hgt_id:str, hgt_id:str, gru_id:str, return_summary_path) -> None:
+    sql_string = None
+    with open(f'./model/helper_eval/output_return_summary.sql', 'r') as f:
+        sql_string = f.read()
+    assert sql_string is not None, "Failed to read SQL file."
+    sql = Template(sql_string).substitute(
+        gru_hgt_id=gru_hgt_id,
+        hgt_id=hgt_id,
+        gru_id=gru_id,
+        return_summary_path=return_summary_path
+    )
+    conn = db.connect(database=':memory:')
+    db.execute(sql)
+    conn.close()
+    return
 
 
-def main(return_summary_path: str):
+def main(gru_hgt_id:str, hgt_id:str, gru_id:str, return_summary_path:str, k:int):
+    set_return_summary(gru_hgt_id, hgt_id, gru_id, return_summary_path)
     return_summary = pd.read_csv(return_summary_path)
     x, prod_y = get_product_return(return_summary)
-    get_culmative_return(x, prod_y)
+    get_culmative_return(x, prod_y, k)
     get_metrics_by_classification_indicator(MOSAIC, MODEL_COLOR, METRICS, return_summary)
     get_wilcoxon_images(MOSAIC, MODEL_COLOR, METRICS, return_summary)
 
 
 if __name__ == '__main__':
-    main(f'{RETURN_SUMMARY_DIR}/return_summary.csv')
+    argparser = argparse.ArgumentParser(description="Generate evaluation indicators and plots.")
+    argparser.add_argument('--k'                    , default=20                       , type=int, required=True, help="Model ID for HGT+GRU evaluation results.")
+    argparser.add_argument('--gru-hgt-id'           , default="20261127_024449"        , type=str, required=True, help="Model ID for HGT+GRU evaluation results.")
+    argparser.add_argument('--hgt-id'               , default="20261128_115026"        , type=str, required=True, help="Model ID for HGT     evaluation results.")
+    argparser.add_argument('--gru-id'               , default="20261128_001009"        , type=str, required=True, help="Model ID for     GRU evaluation results.")
+    argparser.add_argument('--return-summary-path'  , default="csv/return_summary.csv" , type=str, required=True, help="Path to save the return summary CSV file.")
+    args = argparser.parse_args()
+    main(
+        gru_hgt_id=args.gru_hgt_id,
+        hgt_id=args.hgt_id,
+        gru_id=args.gru_id,
+        return_summary_path=args.return_summary_path,
+        k=args.k
+    )
