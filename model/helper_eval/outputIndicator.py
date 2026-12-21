@@ -6,6 +6,10 @@ import duckdb as db
 import argparse
 
 
+SUBTITLE_FONTSIZE = 20
+TITLE_FONTSIZE = 26
+
+
 MODEL_COLOR = {'HGT+GRU': '#0072B2', 'HGT': '#009E73', 'GRU': '#E69F00'}
 MOSAIC = [
     ['ACC', 'PRE(POS)', 'REC(POS)', 'F1(POS)'],
@@ -85,16 +89,16 @@ def get_culmative_return(x, prod_y, k):
             col = f'{m}({s})'
             ax.plot(xs, prod_y[col], color=c, lw=1.4,
                     label=f'{m}  ({prod_y[col].iloc[-1]:.4f})', zorder=3)
-        ax.set_title(STRATEGY_TITLE[s], fontsize=12)
+        ax.set_title(STRATEGY_TITLE[s], fontsize=SUBTITLE_FONTSIZE)
         ax.set_xlabel('Time ID')
         ax.set_xlim(xs[0], xs[-1])
         ax.grid()
         for sp in ('top', 'right'):
             ax.spines[sp].set_visible(False)
-        ax.legend(loc='upper left', frameon=False, fontsize=9,
-                title='final value', title_fontsize=8, alignment='left')
+        ax.legend(loc='upper left', frameon=False, fontsize=15,
+                title='final value', title_fontsize=13, alignment='left')
     axes[0].set_ylabel('Cumulative Return')
-    fig.suptitle(f'Cumulative Product of Returns by Strategy (k={k})', fontsize=13)
+    fig.suptitle(f'Cumulative Product of Returns by Strategy (k={k})', fontsize=TITLE_FONTSIZE)
     plt.savefig(f'{IMAGES_DIR}/cum_return_by_strategy.png', dpi=300, bbox_inches='tight')
     plt.close()
 
@@ -113,24 +117,25 @@ def get_metrics_by_classification_indicator(mosaic, model_color, metrics, return
         for m, c in model_color.items():
             s = ind[f'{m}_{key}']
             ax.plot(t, s, color=c, lw=0.6, alpha=0.25)  # 生の値（薄く）
-            ax.plot(t, s.rolling(window_size).mean(), color=c, lw=1.8, label=f'{m}  (mean {s.mean():.3f})')  # 移動平均
+            ax.plot(t, s.rolling(window_size).mean(), color=c, lw=1.8, label=f'{m}')# label=f'{m}  (mean {s.mean():.3f})')  # 移動平均
         # 外れ値で軸が伸びないよう、生データの 1〜99% 点で表示範囲を決める
         vals = ind[[f'{m}_{key}' for m in model_color]].stack()
         lo, hi = vals.quantile(0.01), vals.quantile(0.99)
         pad = (hi - lo) * 0.08
         ax.set_ylim(0, 1)  # 下側は凡例のぶん広めに
         ax.axhline(0.5, color='#999999', lw=0.8, ls='--', zorder=0)  # 0.5 参照線
-        ax.set_title(name, fontsize=12)
+        ax.set_title(name, fontsize=SUBTITLE_FONTSIZE)
         ax.grid(color='#e5e5e5', lw=0.6)
         for sp in ('top', 'right'):
             ax.spines[sp].set_visible(False)
         # パネルが細いので凡例は 1 列（3 列だと幅がはみ出して constrained_layout が崩れる）
-        ax.legend(loc='lower left', frameon=False, fontsize=8, ncol=1)
+        if key == 'ACC':
+            ax.legend(loc='lower left', frameon=False, fontsize=16, ncol=1)
     for key in mosaic[-1]:  # 最下段のパネルにだけ x ラベル
         axd[key].set_xlabel('Time ID')
     axd['ACC'].set_ylabel('Metric Value')
     axd['ACC'].set_xlim(t[0], t[-1])  # sharex なので全パネルに反映
-    fig.suptitle(f'Classification Metrics by Model (thin: raw, bold: {window_size}-period moving average)', fontsize=13)
+    fig.suptitle(f'Classification Metrics by Model (thin: raw, bold: {window_size}-period moving average)', fontsize=TITLE_FONTSIZE)
     plt.savefig(f'{IMAGES_DIR}/metrics_by_indicator.png', dpi=300, bbox_inches='tight')
     plt.close()
 
@@ -177,7 +182,7 @@ def get_wilcoxon_images(mosaic, model_color, metrics, return_summary):
             patch.set_linewidth(1.4)
             flier.set(marker='o', markersize=4, markerfacecolor=c, markeredgecolor=c, alpha=0.6)
 
-        ax.set_title(name, fontsize=12)
+        ax.set_title(name, fontsize=SUBTITLE_FONTSIZE)
         ax.set_ylim(0.0, 1.15)
         ax.set_xticks(range(1, len(model_color) + 1), list(model_color))
         ax.grid(axis='y')
@@ -197,7 +202,7 @@ def get_wilcoxon_images(mosaic, model_color, metrics, return_summary):
 
     axd['ACC'].set_ylabel('Metric Value')
     fig.supxlabel('Model')
-    fig.suptitle('Wilcoxon signed-rank test for classification metrics', fontsize=13)
+    fig.suptitle('Wilcoxon signed-rank test for classification metrics', fontsize=TITLE_FONTSIZE)
     plt.savefig(f'{IMAGES_DIR}/metrics_boxplot.png', dpi=300, bbox_inches='tight')
     plt.close()
     
